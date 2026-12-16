@@ -11,33 +11,40 @@
 ## 動作要件
 
 - Node.js (v18以上推奨)
-- `ts-node` または TypeScript 実行環境
+- `tsx`（devDependencies に含まれる。初回に `npm install` を実行する）
 
 ## 使い方
 
 ### 基本コマンド
 
 ```bash
-npx ts-node converter.ts [input.md] [output.html] [options]
+npx tsx converter.ts [input.md] [output.html] [options]
 ```
 
 - 第1引数: 入力マークダウンファイルパス（省略時: `input.md`）
 - 第2引数: 出力HTMLファイルパス（省略時: `output.html`）
 
+出力HTMLは `<link rel="stylesheet" href="style.css">` で、同じディレクトリの `style.css` を読み込む。
+スタイルの正本はこのリポジトリの [style.css](style.css)。変換後、出力HTMLと同じディレクトリにコピーすること。
+
+```bash
+cp style.css "$(dirname path/to/output.html)/"
+```
+
 ### コマンド例
 
 ```bash
 # デフォルト実行（input.md を読み込み output.html に出力）
-npx ts-node converter.ts
+npx tsx converter.ts
 
 # 入出力ファイルを指定
-npx ts-node converter.ts resume.md index.html
+npx tsx converter.ts resume.md index.html
 
 # インデントをスペース2個に変更
-npx ts-node converter.ts resume.md index.html -i 2
+npx tsx converter.ts resume.md index.html -i 2
 
 # インデントにタブ文字を使用し、ASTログを表示
-npx ts-node converter.ts -v --indent tab
+npx tsx converter.ts -v --indent tab
 ```
 
 ## CLI オプション

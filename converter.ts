@@ -385,7 +385,7 @@ function t(n: number): string {
 function showHelp(): void {
   console.log(`
 使用方法:
-  npx ts-node converter.ts [options] [input.md] [output.html]
+  npx tsx converter.ts [options] [input.md] [output.html]
 
 引数:
   input.md              変換対象のマークダウンファイル (デフォルト: input.md)
