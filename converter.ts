@@ -358,6 +358,22 @@ function renderPRSection(title: string, children: ASTNode[]): string {
   return out;
 }
 
+// 5. 汎用セクション（上記以外の見出し）
+// {paragraph} の子は段落、それ以外の行はそのまま1段落として出力する
+function renderGenericSection(title: string, children: ASTNode[]): string {
+  let out = `${t(3)}<div class="generic">\n${t(4)}<h2 class="subTitle">${title}</h2>\n${t(4)}<section>\n`;
+
+  for (const child of children) {
+    const items = child.text === '{paragraph}' ? child.children : [child];
+    for (const item of items) {
+      out += `${t(5)}<p>\n${t(6)}${item.text}\n${t(5)}</p>\n`;
+    }
+  }
+
+  out += `${t(4)}</section>\n${t(3)}</div>\n`;
+  return out;
+}
+
 /**
  * `--indent` の入力値を解析して単位インデント文字列（indentUnit）を設定
  */
