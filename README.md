@@ -81,6 +81,44 @@ npx tsx converter.ts -v --indent tab
     * 正社員
 ```
 
+## 別ファイルの取り込み（include）
+
+`{include path}` の行（`* {include path}` も可）は、指定したファイルの中身に置き換えてから解析します。
+経歴が複数の職域にまたがり、強調する職域ごとに版を分けたいときなど、共通部分を1か所で管理できます。
+
+- `path` は、include を書いたファイルのディレクトリからの相対パス
+- 取り込んだ各行の先頭に、include 行の字下げを付け足す（表の `{table-body}` に `{row}` を差し込める）
+- 入れ子の include も可。循環している場合はエラー
+
+`resume_variant-a.md`:
+
+```markdown
+# 職務経歴書
+
+{include common/signature.md}
+
+## 職務経歴
+* {table-header}
+    * 参加期間
+    * 業務内容
+    * 環境・言語など
+    * 職位など
+* {table-body}
+    * {include rows/sample-inc.md}
+    * {include rows/example-llc.md}
+```
+
+`rows/sample-inc.md`（字下げは0から書く）:
+
+```markdown
+* {row}
+    * 2023年4月~現在
+    * {paragraph}
+        * 株式会社サンプル
+    * TypeScript, React, Node.js
+    * 正社員
+```
+
 ## ライセンス
 
 [MIT License](LICENSE)

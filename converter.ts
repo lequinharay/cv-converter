@@ -26,6 +26,46 @@ function getHeadingLevel(text: string): number {
 }
 
 /**
+ * `{include path}` 行を、指定ファイルの中身で置き換える（再帰的に展開）
+ *
+ * - 書式: `{include path}` または `* {include path}`（`-` も可）
+ * - path は、include を書いたファイルのディレクトリからの相対パス
+ * - 取り込んだ各行の先頭に、include 行の字下げを付け足す
+ *   （表の {table-body} の中に {row} を差し込む用途を想定）
+ * - 循環する include はエラー
+ */
+const INCLUDE_PATTERN = /^(\s*)(?:[*-]\s+)?\{include\s+(.+?)\s*\}\s*$/;
+
+function expandIncludes(filePath: string, chain: string[] = []): string {
+  const absPath = path.resolve(filePath);
+  if (chain.includes(absPath)) {
+    throw new Error(`include が循環しています: ${[...chain, absPath].join(' -> ')}`);
+  }
+  if (!fs.existsSync(absPath)) {
+    const from = chain.length > 0 ? `（${chain[chain.length - 1]} から）` : '';
+    throw new Error(`include 先のファイルが見つかりません: ${absPath}${from}`);
+  }
+
+  const lines = fs.readFileSync(absPath, 'utf-8').split(/\r?\n/);
+  const out: string[] = [];
+
+  for (const line of lines) {
+    const match = line.match(INCLUDE_PATTERN);
+    if (!match) {
+      out.push(line);
+      continue;
+    }
+    const [, leading, target] = match;
+    const included = expandIncludes(path.resolve(path.dirname(absPath), target), [...chain, absPath]);
+    for (const includedLine of included.split(/\r?\n/)) {
+      out.push(includedLine.trim() ? leading + includedLine : includedLine);
+    }
+  }
+
+  return out.join('\n');
+}
+
+/**
  * テキストを行解析してAST（木構造）に変換
  */
 function buildAST(input: string): ASTNode[] {
@@ -413,6 +453,11 @@ function showHelp(): void {
                         ・'tab' (例: -i tab) : タブ文字 (\\t)
   -v, --verbose         AST構造のログを出力します
   -h, --help            ヘルプメッセージを表示します
+
+include:
+  md の中に {include path} の行（* {include path} も可）を書くと、
+  その行を指定ファイルの中身で置き換えます。path は書いたファイルからの相対パス。
+  取り込んだ各行には include 行の字下げが付きます。
 `);
 }
 
@@ -463,7 +508,14 @@ function main() {
     process.exit(1);
   }
 
-  const markdownText = fs.readFileSync(inputPath, 'utf-8');
+  let markdownText: string;
+  try {
+    markdownText = expandIncludes(inputPath);
+  } catch (e) {
+    console.error(`エラー: ${(e as Error).message}`);
+    process.exit(1);
+    return;
+  }
   const ast = buildAST(markdownText);
 
   if (verbose) {
