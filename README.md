@@ -119,6 +119,25 @@ npx tsx converter.ts -v --indent tab
     * 正社員
 ```
 
+## docx への変換（pandoc）
+
+出力 HTML は pandoc で docx に変換できる。`docx/` のフィルターとスタイル参照ファイルを使うと、`style.css` の見た目（表の罫線・列幅、見出し、右寄せの日付欄など）に近づく。
+
+```bash
+pandoc output.html -o output.docx \
+  --lua-filter docx/cv.lua \
+  --reference-doc docx/reference.docx
+```
+
+- `docx/cv.lua`：タイトルの重複を消す、見出しに「◯」を付ける、表の列幅を各列の文字量から決める、など
+- `docx/reference.docx`：フォント・文字サイズ・表の罫線・用紙（A4）などのスタイル。`docx/build-reference.py` で作る
+
+スタイルを変えるときは `docx/build-reference.py` の設定を直し、作り直す。
+
+```bash
+python3 docx/build-reference.py
+```
+
 ## ライセンス
 
 [MIT License](LICENSE)
