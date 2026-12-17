@@ -149,10 +149,12 @@ function formatPeriod(text: string): string {
 /*
  * ASTからHTMLへの変換レンダラー
  */
-function renderHTML(rootNodes: ASTNode[]): string {
+function renderHTML(rootNodes: ASTNode[], documentTitle?: string): string {
   // H1 ノードを取得（ルート直下の最初のH1ノード、なければルート自身を対象にする）
   const h1Node = rootNodes.find(n => n.headingLevel === 1);
   const title = h1Node ? h1Node.text.replace(/^#\s*/, '') : '職務経歴書';
+  // <title>（ブラウザのタブ名・PDF 保存時の既定のファイル名）。指定がなければ見出しと同じ
+  const headTitle = documentTitle ?? title;
 
   // H2などのセクション群は H1 の children 内に格納されている
   const topSections = h1Node ? h1Node.children : rootNodes;
@@ -187,7 +189,7 @@ function renderHTML(rootNodes: ASTNode[]): string {
 <head>
 ${t(1)}<meta charset="utf-8">
 ${t(1)}<meta http-equiv="X-UA-Compatible" content="IE=edge">
-${t(1)}<title>${title}</title>
+${t(1)}<title>${headTitle}</title>
 ${t(1)}<link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -451,6 +453,9 @@ function showHelp(): void {
   -i, --indent <num|tab> インデントを指定します (デフォルト: 4)
                         ・数値 (例: -i 2) : 指定した個数のスペース
                         ・'tab' (例: -i tab) : タブ文字 (\\t)
+  -t, --title <text>    HTML の <title> を指定します (デフォルト: 見出し1の文字列)
+                        ブラウザで PDF に保存するときの既定のファイル名になります。
+                        本文の見出しは変わりません
   -v, --verbose         AST構造のログを出力します
   -h, --help            ヘルプメッセージを表示します
 
@@ -468,8 +473,10 @@ function parseArgs(args: string[]): {
   verbose: boolean;
   inputFile: string;
   outputFile: string;
+  title: string | undefined;
 } {
   let verbose = false;
+  let title: string | undefined;
   const positionalArgs: string[] = [];
 
   for (let i = 0; i < args.length; i++) {
@@ -485,6 +492,8 @@ function parseArgs(args: string[]): {
       if (val) {
         setIndentOption(val);
       }
+    } else if (arg === '--title' || arg === '-t') {
+      title = args[++i];
     } else if (!arg.startsWith('-')) {
       positionalArgs.push(arg);
     }
@@ -493,12 +502,20 @@ function parseArgs(args: string[]): {
   const inputFile = positionalArgs[0] || 'input.md';
   const outputFile = positionalArgs[1] || 'output.html';
 
-  return { verbose, inputFile, outputFile };
+  return { verbose, inputFile, outputFile, title };
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 // --- メイン実行処理 ---
 function main() {
-  const { verbose, inputFile, outputFile } = parseArgs(process.argv.slice(2));
+  const { verbose, inputFile, outputFile, title } = parseArgs(process.argv.slice(2));
 
   const inputPath = path.resolve(process.cwd(), inputFile);
   const outputPath = path.resolve(process.cwd(), outputFile);
@@ -524,7 +541,7 @@ function main() {
     console.log('=====================\n');
   }
 
-  const resultHtml = renderHTML(ast);
+  const resultHtml = renderHTML(ast, title !== undefined ? escapeHtml(title) : undefined);
 
   fs.writeFileSync(outputPath, resultHtml, 'utf-8');
   console.log(`✅ 変換完了: ${outputFile}`);
